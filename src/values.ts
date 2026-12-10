@@ -22,6 +22,13 @@ export function whole(value: unknown, label: string, min: number, max: number): 
   return value;
 }
 
+export function real(value: unknown, label: string, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) {
+    throw new BadRecord('range', `${label} must be a finite number between ${min} and ${max}`);
+  }
+  return value;
+}
+
 export function name(value: unknown, label: string): string {
   if (typeof value !== 'string' || !/^[a-z][a-z0-9-]{0,31}$/.test(value)) {
     throw new BadRecord('document', label + ' must be a short lowercase identifier');
@@ -92,6 +99,11 @@ export function one<T>(value: unknown, choices: readonly T[], label: string): T 
   return value as T;
 }
 
+/** Strip binary floating-point noise below one billionth, far under any curve precision. */
+export function clean(value:number):number {
+  return Math.round(value*1e9)/1e9;
+}
+
 export interface Span { start:number; end:number }
 
 export function spans(points: number[]): Span[] {
@@ -102,4 +114,13 @@ export function spans(points: number[]): Span[] {
     else result.push({start:p,end:p+1});
   }
   return result;
+}
+
+/** Round a real measurement to an exact integer number of 10^-precision units. */
+export function scaled(value:unknown,label:string,min:number,max:number,precision:number):number {
+  const number=real(value,label,min,max);
+  const exact=number*10**precision;
+  const units=Math.round(exact);
+  if (!Number.isSafeInteger(units)) throw new BadRecord('precision',label+' exceeds the exact integer range');
+  return units;
 }

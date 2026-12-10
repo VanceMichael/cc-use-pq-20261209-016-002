@@ -36,8 +36,9 @@ export function extract(input:Buffer,selector:Selector,newSerial:number):Extract
   if (cassette.serial===newSerial) throw new BadRecord('extract','selected cassette needs a distinct serial');
   const chosen=cassette.frames.filter(row=>matches(row,selector));
   if (!chosen.length) throw new BadRecord('extract','no curves match the requested selection');
-  const frames:SeriesInput[]=chosen.map(({specimen,apparatus,phase,cycle,points,form})=>({
-    specimen,apparatus,phase,cycle,points,form,
+  const frames:SeriesInput[]=chosen.map(({specimen,apparatus,phase,cycle,points,form,
+    distancePrecision,forcePrecision})=>({
+    specimen,apparatus,phase,cycle,points,form,distancePrecision,forcePrecision,
   }));
   const output=createCassette({...cassette,serial:newSerial,frames});
   const checked=openCassette(output);

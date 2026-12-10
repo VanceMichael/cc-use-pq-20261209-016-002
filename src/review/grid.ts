@@ -1,5 +1,5 @@
-import { BadRecord } from '../values.js';
-import type { Point } from '../wire/curve.js';
+import { BadRecord, clean } from '../values.js';
+import type { Point, Series } from '../wire/curve.js';
 import type { Limit, Plan } from './plan.js';
 import type { Resolved } from './intake.js';
 
@@ -17,15 +17,19 @@ export interface GridRow {
 
 type Corrected = Point & {index:number};
 
-function align(plan:Plan, entry:Resolved):Corrected[] {
-  const registered=plan.instruments.find(x=>x.id===entry.frame.apparatus);
+export function alignSeries(plan:Plan, series:Series):Corrected[] {
+  const registered=plan.instruments.find(x=>x.id===series.apparatus);
   if (!registered) throw new BadRecord('instrument','curve uses an unregistered instrument');
-  const adjusted=entry.frame.points.map((p,index)=>({
+  const adjusted=series.points.map((p,index)=>({
     index, distance:p.distance+registered.zero,
     force:p.force===null ? null : p.force+registered.forceBias,
   }));
-  if (entry.frame.phase==='unloading') adjusted.reverse();
+  if (series.phase==='unloading') adjusted.reverse();
   return adjusted;
+}
+
+function align(plan:Plan, entry:Resolved):Corrected[] {
+  return alignSeries(plan,entry.frame);
 }
 
 export function locate(points:readonly Corrected[],desired:number,maxGap:number):Reading|null {
@@ -42,7 +46,7 @@ export function locate(points:readonly Corrected[],desired:number,maxGap:number)
   }
   const left=points[low-1];
   if (!left || left.force===null || right.force===null || right.distance-left.distance>maxGap) return null;
-  const force=left.force+Math.round((right.force-left.force)*(desired-left.distance)/(right.distance-left.distance));
+  const force=clean(left.force+(right.force-left.force)*(desired-left.distance)/(right.distance-left.distance));
   return {force,first:left.index,last:right.index};
 }
 

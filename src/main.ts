@@ -14,14 +14,20 @@ import { readPlan,readRequest } from './review/plan.js';
 import { comparison,review } from './review/measure.js';
 import { checkParcel,makeParcel,MAX_PARCEL,readParcel } from './transfer/parcel.js';
 import { inventory,loadFile,save } from './transfer/files.js';
+import { makeLegacy,readLegacy,MAX_MANIFEST_BYTES } from './wire/legacy.js';
+import { legacyImpact,encodeImpact,readImpact,verifyImpact,MAX_REPORT_BYTES } from './review/legacy-impact.js';
 
 const MAX_JSON=150*1024;
+const MAX_IMPACT_BYTES=MAX_REPORT_BYTES+32;
 const help={
   usage:'npm run press -- <command> [arguments]',
   commands:[
     'inspect <cassette>', 'summarize <cassette> <specimen> <cycle>', 'rewrite <cassette> <auto|words|steps> <output-directory>',
     'make-index <cassette> <output-directory>', 'read-index <index> [cassette]',
     'extract <cassette> <specimen> <phase> <cycle> <new-serial> <output-directory>',
+    'legacy <cassette> <new-serial> <output-directory>',
+    'legacy-read <manifest> <source-cassette> <legacy-cassette>',
+    'legacy-impact <case> <specimen> <cycle> <output-directory>', 'verify-impact <report> [case]',
     'workbench <case> <work-sheet>', 'catalog <case>', 'review <case> <request>', 'compare <prior-case> <new-case> <request>',
     'exchange <case> <request> <archive>', 'verify <parcel> [case]', 'inventory <archive>',
   ],
@@ -116,6 +122,36 @@ export async function execute(command:string,args:string[]):Promise<{value:unkno
         cycle:whole(Number(args[3]),'cycle',1,65535),
       },whole(Number(args[4]),'serial',1,0xffffffff));
       return {value:{...details,...await keepOutput(args[5]!,'pck',output)}};
+    }
+    case 'legacy': {
+      count(args,3);
+      const raw=await loadFile(args[0]!,MAX_CASSETTE);
+      const serial=whole(Number(args[1]),'serial',1,0xffffffff);
+      const {output,manifest,...details}=makeLegacy(raw,serial);
+      return {value:{output:await keepOutput(args[2]!,'pck',output),
+        manifest:await keepOutput(args[2]!,'legacy.json',manifest),...details}};
+    }
+    case 'legacy-read': {
+      count(args,3);
+      return {value:readLegacy(await loadFile(args[0]!,MAX_MANIFEST_BYTES+32),
+        await loadFile(args[1]!,MAX_CASSETTE),await loadFile(args[2]!,MAX_CASSETTE))};
+    }
+    case 'legacy-impact': {
+      count(args,4);
+      const {plan,buffers}=await caseFile(args[0]!);
+      const report=legacyImpact(plan,intake(plan,buffers),name(args[1],'specimen'),
+        whole(Number(args[2]),'cycle',1,65535));
+      const output=encodeImpact(report);
+      return {value:{...await keepOutput(args[3]!,'impact.json',output),
+        collisions:report.collisions,decisions:report.decisions,report}};
+    }
+    case 'verify-impact': {
+      count(args,1,2);
+      const bytes=await loadFile(args[0]!,MAX_IMPACT_BYTES);
+      if (args.length===1) return {value:readImpact(bytes)};
+      const {plan,buffers}=await caseFile(args[1]!);
+      const report=verifyImpact(bytes,plan,intake(plan,buffers));
+      return {value:{...report,replayed:true}};
     }
     case 'workbench': {
       count(args,2);

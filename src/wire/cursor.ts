@@ -46,6 +46,10 @@ export class Cursor {
     return this.take(4).readUInt32LE();
   }
 
+  i32():number {
+    return this.take(4).readInt32LE();
+  }
+
   text(label:string):string {
     const size=this.u8();
     if (size<1 || size>32) this.problem('identifier','invalid '+label+' byte length');
@@ -101,6 +105,12 @@ export class Builder {
   u32(value:number):void {
     const bytes=Buffer.allocUnsafe(4);
     bytes.writeUInt32LE(whole(value,'unsigned integer',0,0xffffffff));
+    this.write(bytes);
+  }
+
+  i32(value:number):void {
+    const bytes=Buffer.allocUnsafe(4);
+    bytes.writeInt32LE(whole(value,'signed integer',-0x80000000,0x7fffffff));
     this.write(bytes);
   }
 

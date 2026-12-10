@@ -1,10 +1,11 @@
 import { BadRecord,hash,hashBytes,name,whole } from '../values.js';
 import { Builder,Cursor } from '../wire/cursor.js';
 import { openCassette,MAX_CASSETTE,type Lot,lots, type Cassette } from '../wire/cassette.js';
-import { directions,MAX_CURVE_BYTES,type Direction } from '../wire/curve.js';
+import { directions,MAX_CURVE_BYTES,MIN_CURVE_BYTES,type Direction } from '../wire/curve.js';
 
 const MAGIC=Buffer.from('PIX1');
 const MAX_ENTRIES=1024;
+const ENTRY_BYTES=46;
 export const MAX_INDEX_BYTES=130*1024;
 export interface Entry {
   specimen:string;
@@ -81,7 +82,7 @@ export function readIndex(input:Buffer):IndexPage {
   }
   const cassette=cursor.take(32).toString('hex');
   const count=cursor.u16();
-  if (!count || count>MAX_ENTRIES || count*46>cursor.remaining) {
+  if (!count || count>MAX_ENTRIES || count*ENTRY_BYTES>cursor.remaining) {
     cursor.problem('index','invalid number of index entries');
   }
   const entries:Entry[]=[];
@@ -96,7 +97,7 @@ export function readIndex(input:Buffer):IndexPage {
     const bytes=cursor.u16();
     const curve=cursor.take(32).toString('hex');
     if (!lot || !phase || !cycle || ordinal<=lastOrdinal || offset<lastEnd ||
-        bytes<46 || bytes>MAX_CURVE_BYTES || offset+bytes>cassetteSize-32) {
+        bytes<MIN_CURVE_BYTES || bytes>MAX_CURVE_BYTES || offset+bytes>cassetteSize-32) {
       return cursor.problem('index','entry conflicts with cassette layout');
     }
     entries.push({specimen,lot,cycle,phase,ordinal,offset,bytes,curve});

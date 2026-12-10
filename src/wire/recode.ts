@@ -12,8 +12,10 @@ function semantic(data:Cassette):string {
 export function rewrite(bytes:Buffer,form:Form|'auto') {
   const cassette=openCassette(bytes);
   if (cassette.problems.length) throw new BadRecord('recode','cannot rewrite while a source curve is unverified');
-  const frames:SeriesInput[]=cassette.frames.map(({specimen,apparatus,phase,cycle,points})=>({
-    specimen,apparatus,phase,cycle,points,...(form==='auto'?{}:{form}),
+  const frames:SeriesInput[]=cassette.frames.map(({specimen,apparatus,phase,cycle,points,
+    distancePrecision,forcePrecision})=>({
+    specimen,apparatus,phase,cycle,points,distancePrecision,forcePrecision,
+    ...(form==='auto'?{}:{form}),
   }));
   const output=createCassette({...cassette,frames});
   const after=openCassette(output);

@@ -1,6 +1,6 @@
 import { BadRecord, hash, hashBytes, one, whole } from '../values.js';
 import { Builder, Cursor } from './cursor.js';
-import { decodeSeries, encodeSeries, MAX_CURVE_BYTES, type Series, type SeriesInput } from './curve.js';
+import { decodeSeries, encodeSeries, MAX_CURVE_BYTES, MIN_CURVE_BYTES, type Series, type SeriesInput } from './curve.js';
 
 const MARK=Buffer.from('PCK1');
 const MAX_SERIES=256;
@@ -62,7 +62,7 @@ function directory(cursor:Cursor,count:number):{relative:number;size:number}[] {
   let next=0;
   for (let i=0;i<count;i++) {
     const relative=cursor.u32(),size=cursor.u16();
-    if (relative!==next || size<46 || size>MAX_CURVE_BYTES || relative+size>expected) {
+    if (relative!==next || size<MIN_CURVE_BYTES || size>MAX_CURVE_BYTES || relative+size>expected) {
       cursor.problem('directory','curve directory is not a bounded consecutive layout');
     }
     frames.push({relative,size});

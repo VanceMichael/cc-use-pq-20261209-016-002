@@ -1,4 +1,4 @@
-import { BadRecord, canonical, hash, list, name, object, unique, whole } from '../values.js';
+import { BadRecord, canonical, hash, list, name, object, real, unique, whole } from '../values.js';
 import { MAX_FORCE, MAX_SEEK, type Direction, directions } from '../wire/curve.js';
 import { one } from '../values.js';
 
@@ -29,14 +29,14 @@ export interface Request {
 
 function limit(value:unknown):Limit {
   const row=object(value,['phase','from','to','maxGap','tolerance','maxAreaDifference'],'comparison window');
-  const from=whole(row.from,'window start',0,MAX_SEEK-1);
-  const to=whole(row.to,'window end',from+1,MAX_SEEK);
+  const from=real(row.from,'window start',0,MAX_SEEK);
+  const to=real(row.to,'window end',from+0.0001,MAX_SEEK);
   return {
     phase:one(row.phase,directions,'phase'),
     from,to,
     maxGap:whole(row.maxGap,'maximum interpolation gap',1,MAX_SEEK),
-    tolerance:whole(row.tolerance,'point tolerance',0,MAX_FORCE),
-    maxAreaDifference:whole(row.maxAreaDifference,'work tolerance',0,MAX_SEEK*MAX_FORCE*2),
+    tolerance:real(row.tolerance,'point tolerance',0,MAX_FORCE),
+    maxAreaDifference:real(row.maxAreaDifference,'work tolerance',0,MAX_SEEK*MAX_FORCE*2),
   };
 }
 
@@ -45,8 +45,8 @@ export function readPlan(raw:unknown):Plan {
   const instruments=list(a.instruments,'instruments',1,32).map(value=>{
     const row=object(value,['id','zero','forceBias'],'instrument');
     return {
-      id:name(row.id,'instrument'),zero:whole(row.zero,'zero adjustment',-1000,1000),
-      forceBias:whole(row.forceBias,'load adjustment',-1500,1500),
+      id:name(row.id,'instrument'),zero:real(row.zero,'zero adjustment',-1000,1000),
+      forceBias:real(row.forceBias,'load adjustment',-1500,1500),
     };
   });
   unique(instruments.map(x=>x.id),'instrument identifiers');
